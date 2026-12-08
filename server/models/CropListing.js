@@ -1,33 +1,63 @@
-const cron = require('node-cron');
-const CropListing = require('../models/CropListing');
-const { closeAuction } = require('../services/auctionService');
+const mongoose = require('mongoose');
 
-const initAuctionCloserCron = (io) => {
-  // Run every minute to check for expired auctions
-  cron.schedule('* * * * *', async () => {
-    try {
-      const now = new Date();
-      const expiredListings = await CropListing.find({
-        status: 'ACTIVE',
-        auctionEndTime: { $lte: now },
-      });
+const cropListingSchema = new mongoose.Schema(
+  {
+    farmerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: false,
+    },
+    cropName: {
+      type: String,
+      required: [true, 'Crop name is required'],
+      trim: true,
+    },
+    category: {
+      type: String,
+      required: [true, 'Category is required'],
+      trim: true,
+    },
+    quantityKg: {
+      type: Number,
+      required: [true, 'Quantity in kg is required'],
+      min: 1,
+    },
+    pickupLocation: {
+      type: String,
+      required: [true, 'Pickup location is required'],
+      trim: true,
+    },
+    startingPrice: {
+      type: Number,
+      required: [true, 'Starting price is required'],
+      min: 0,
+    },
+    currentHighestBid: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    highestBidderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    status: {
+      type: String,
+      enum: ['ACTIVE', 'CLOSED', 'CANCELLED'],
+      default: 'ACTIVE',
+      uppercase: true,
+    },
+    auctionEndTime: {
+      type: Date,
+      default: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-      for (const listing of expiredListings) {
-        const result = await closeAuction(listing._id);
-        if (result) {
-          console.log(`🔒 Auction closed automatically: ${listing.cropName} (${listing._id})`);
-          io.to(`listing_${listing._id}`).emit('auction_ended', {
-            listingId: listing._id,
-            message: 'Auction has ended',
-            currentHighestBid: result.listing.currentHighestBid,
-            highestBidderId: result.listing.highestBidderId,
-          });
-        }
-      }
-    } catch (err) {
-      console.error('❌ Error in auction closer cron job:', err);
-    }
-  });
-};
+const CropListing = mongoose.model('CropListing', cropListingSchema);
 
-module.exports = initAuctionCloserCron;
+module.exports = CropListing;

@@ -1,9 +1,9 @@
 import { useState, useEffect, useContext } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import socket from '../api/socket';
 import api from '../api/axios';
 import { AuthContext } from '../context/AuthContext';
-import { Gavel, TrendingUp, Clock, MapPin, ShieldCheck } from 'lucide-react';
+import { Gavel, MapPin, ShieldCheck, ArrowLeft, Scale, Tag } from 'lucide-react';
 
 export default function LiveAuctionRoom() {
   const { id } = useParams();
@@ -15,7 +15,6 @@ export default function LiveAuctionRoom() {
   const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
-    // Fetch listing details
     const fetchListing = async () => {
       try {
         const res = await api.get(`/listings/${id}`);
@@ -27,7 +26,6 @@ export default function LiveAuctionRoom() {
     };
     fetchListing();
 
-    // Connect Socket & Join Room
     socket.connect();
     socket.emit('join_auction', id);
 
@@ -44,7 +42,7 @@ export default function LiveAuctionRoom() {
       setError(err.message);
     });
 
-    socket.on('auction_ended', (data) => {
+    socket.on('auction_ended', () => {
       setListing((prev) => ({ ...prev, status: 'CLOSED' }));
       setSuccessMsg('Auction has concluded!');
     });
@@ -61,7 +59,7 @@ export default function LiveAuctionRoom() {
     e.preventDefault();
     setError('');
     if (!user) {
-      setError('Please login as a Buyer to place bids.');
+      setError('Please sign in as a Wholesale Buyer to place bids.');
       return;
     }
     if (user.role !== 'BUYER' && user.role !== 'ADMIN') {
@@ -76,106 +74,164 @@ export default function LiveAuctionRoom() {
     });
   };
 
-  if (!listing) return <div className="p-10 text-center text-agri-dark font-semibold">Loading Live Auction Room...</div>;
+  if (!listing) {
+    return (
+      <div className="max-w-5xl mx-auto p-12 text-center text-agri-dark font-semibold">
+        Loading Live Auction Room...
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="bg-white rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-8 p-8 border border-agri-light">
+    <div className="max-w-6xl mx-auto px-6 py-8 space-y-6">
+      <Link
+        to="/"
+        className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-agri-green transition"
+      >
+        <ArrowLeft size={16} /> Back to All Auctions
+      </Link>
+
+      <div className="bg-white rounded-3xl shadow-sm border border-agri-border/80 grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10">
         
-        {/* Left: Crop Details */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <span className="bg-agri-light text-agri-dark text-xs font-bold px-3 py-1 rounded-full uppercase">
-              {listing.category}
-            </span>
-            <span className={`text-xs font-bold px-3 py-1 rounded-full ${listing.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-              {listing.status}
-            </span>
-          </div>
-
-          <h1 className="text-3xl font-extrabold text-gray-900 mb-2">{listing.cropName}</h1>
-          <p className="text-gray-600 flex items-center gap-1 mb-4">
-            <MapPin size={18} className="text-agri-green" /> Pickup: {listing.pickupLocation} (Sri Lanka)
-          </p>
-
-          <div className="bg-gray-50 p-4 rounded-xl mb-6 space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Quantity Available:</span>
-              <span className="font-bold text-gray-800">{listing.quantityKg} kg</span>
+        {/* Left Column: Produce Details */}
+        <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
+          <div>
+            <div className="flex flex-wrap items-center gap-3 mb-5">
+              <span className="bg-agri-light border border-agri-border text-agri-dark text-xs font-bold px-3.5 py-1 rounded-full uppercase">
+                {listing.category}
+              </span>
+              <span
+                className={`text-xs font-bold px-3.5 py-1 rounded-full ${
+                  listing.status === 'ACTIVE'
+                    ? 'bg-agri-mint text-agri-dark'
+                    : 'bg-red-100 text-red-700'
+                }`}
+              >
+                {listing.status}
+              </span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Starting Price:</span>
-              <span className="font-bold text-gray-800">LKR {listing.startingPrice.toLocaleString()}</span>
-            </div>
-          </div>
 
-          <div className="border-t pt-4">
-            <h3 className="font-semibold text-gray-700 mb-2 flex items-center gap-2">
-              <ShieldCheck className="text-agri-green" /> Verified Sri Lankan Wholesale Produce
-            </h3>
-            <p className="text-xs text-gray-500">
-              Prices benchmarked with Dambulla, Peliyagoda, and Keppetipola economic center wholesale rates.
+            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 mb-3">
+              {listing.cropName}
+            </h1>
+
+            <p className="text-gray-500 flex items-center gap-2 text-base mb-8">
+              <MapPin size={18} className="text-agri-green" />
+              <span>Pickup Location: <strong className="text-gray-800">{listing.pickupLocation}</strong></span>
             </p>
+
+            {/* Clean Info Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-gray-50 border border-gray-100 p-5 rounded-2xl">
+                <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                  <Scale size={15} className="text-agri-green" />
+                  <span>Total Quantity</span>
+                </div>
+                <p className="text-xl font-extrabold text-gray-900">{listing.quantityKg} kg</p>
+              </div>
+
+              <div className="bg-gray-50 border border-gray-100 p-5 rounded-2xl">
+                <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                  <Tag size={15} className="text-agri-green" />
+                  <span>Starting Base Price</span>
+                </div>
+                <p className="text-xl font-extrabold text-gray-900">
+                  LKR {listing.startingPrice.toLocaleString()}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-agri-light/60 border border-agri-border/60 p-5 rounded-2xl flex items-start gap-3.5">
+            <ShieldCheck className="text-agri-green shrink-0 mt-0.5" size={22} />
+            <div>
+              <h3 className="text-sm font-bold text-agri-dark">
+                Verified Sri Lankan Wholesale Produce
+              </h3>
+              <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                Benchmarked against Dambulla, Peliyagoda, and Keppetipola daily economic center wholesale rates.
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Right: Live Bidding Console */}
-        <div className="bg-agri-light/40 p-6 rounded-2xl flex flex-col justify-between border border-agri-green/20">
+        {/* Right Column: Live Bidding Panel */}
+        <div className="lg:col-span-5 bg-agri-light border border-agri-border rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
           <div>
-            <div className="text-center mb-6">
-              <span className="text-sm font-medium text-gray-500 uppercase tracking-wider">Current Highest Bid</span>
-              <div className="text-4xl font-black text-agri-dark mt-1">
+            <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-agri-border/60 mb-6">
+              <span className="text-xs font-bold text-agri-green uppercase tracking-widest block mb-1">
+                Current Highest Bid
+              </span>
+              <div className="text-3xl sm:text-4xl font-black text-agri-dark">
                 LKR {listing.currentHighestBid.toLocaleString()}
               </div>
             </div>
 
-            {error && <div className="bg-red-100 text-red-700 p-3 rounded-lg text-sm mb-4">{error}</div>}
-            {successMsg && <div className="bg-green-100 text-green-700 p-3 rounded-lg text-sm mb-4">{successMsg}</div>}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-2xl text-sm mb-5">
+                {error}
+              </div>
+            )}
+            {successMsg && (
+              <div className="bg-green-100 text-green-800 p-3.5 rounded-2xl text-sm mb-5 font-medium">
+                {successMsg}
+              </div>
+            )}
 
             {listing.status === 'ACTIVE' ? (
               <form onSubmit={handlePlaceBid} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Enter Your Bid (LKR)</label>
+                  <label className="block text-xs font-bold text-agri-dark uppercase tracking-wider mb-2">
+                    Your Bid Offer (LKR)
+                  </label>
                   <input
                     type="number"
                     value={bidAmount}
                     onChange={(e) => setBidAmount(e.target.value)}
                     min={listing.currentHighestBid + 1}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-agri-green focus:outline-none font-bold text-lg"
+                    className="w-full px-4 py-3.5 bg-white rounded-2xl border border-agri-border focus:border-agri-green focus:ring-4 focus:ring-agri-green/15 outline-none font-extrabold text-lg text-gray-900"
                     required
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-agri-green hover:bg-agri-dark text-white font-bold py-3 px-6 rounded-xl transition duration-200 flex items-center justify-center gap-2 shadow-lg"
+                  className="w-full bg-agri-green hover:bg-agri-dark text-white font-bold py-3.5 px-6 rounded-2xl transition flex items-center justify-center gap-2 shadow-lg shadow-green-600/20 cursor-pointer"
                 >
                   <Gavel size={20} /> Place Instant Bid
                 </button>
               </form>
             ) : (
-              <div className="text-center py-6 bg-red-50 rounded-xl text-red-600 font-bold">
+              <div className="text-center py-6 bg-white border border-red-200 rounded-2xl text-red-600 font-bold text-sm">
                 Auction Closed. Winning Bid Finalized.
               </div>
             )}
           </div>
 
-          {/* Live Activity Log */}
-          <div className="mt-6">
-            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Live Bidding Activity</h4>
-            <div className="bg-white rounded-xl p-3 h-36 overflow-y-auto space-y-2 border text-xs">
+          {/* Activity Feed */}
+          <div>
+            <h4 className="text-xs font-bold text-agri-dark uppercase tracking-wider mb-2.5">
+              Live Bidding Feed
+            </h4>
+            <div className="bg-white rounded-2xl p-4 h-40 overflow-y-auto space-y-2.5 border border-agri-border/60 text-xs">
               {bidsLog.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">Waiting for bids in this room...</p>
+                <p className="text-gray-400 text-center py-10">
+                  No new bids yet. Be the first to bid!
+                </p>
               ) : (
                 bidsLog.map((bid, idx) => (
-                  <div key={idx} className="flex justify-between items-center border-b pb-1">
-                    <span className="font-semibold text-agri-dark">New Bid Placed</span>
-                    <span className="font-bold text-green-600">LKR {bid.bidAmount?.toLocaleString()}</span>
+                  <div
+                    key={idx}
+                    className="flex justify-between items-center bg-agri-light/60 px-3 py-2 rounded-xl"
+                  >
+                    <span className="font-semibold text-agri-dark">Bid Placed</span>
+                    <span className="font-black text-agri-green">
+                      LKR {bid.bidAmount?.toLocaleString()}
+                    </span>
                   </div>
                 ))
               )}
             </div>
           </div>
-
         </div>
 
       </div>
