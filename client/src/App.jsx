@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import { useContext, useState, useEffect } from 'react';
 import LiveAuctionRoom from './components/LiveAuctionRoom';
+import BuyerDashboard from './components/BuyerDashboard';
+import DriverDashboard from './components/DriverDashboard';
 import AuthPage from './pages/AuthPage';
 import FarmerDashboard from './pages/FarmerDashboard';
 import api from './api/axios';
@@ -15,6 +17,8 @@ import {
   Scale,
   Leaf,
   LayoutDashboard,
+  ShoppingBag,
+  Truck,
 } from 'lucide-react';
 
 function Navbar() {
@@ -52,6 +56,26 @@ function Navbar() {
             >
               <LayoutDashboard size={16} className="text-agri-green" />
               <span>Farmer Dashboard</span>
+            </Link>
+          )}
+
+          {user?.role === 'BUYER' && (
+            <Link
+              to="/buyer-dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-agri-dark bg-agri-light hover:bg-agri-mint/70 border border-agri-border px-4 py-2 rounded-xl transition"
+            >
+              <ShoppingBag size={16} className="text-agri-green" />
+              <span>Buyer Dashboard</span>
+            </Link>
+          )}
+
+          {user?.role === 'DRIVER' && (
+            <Link
+              to="/driver-dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-agri-dark bg-agri-light hover:bg-agri-mint/70 border border-agri-border px-4 py-2 rounded-xl transition"
+            >
+              <Truck size={16} className="text-agri-green" />
+              <span>Driver Dashboard</span>
             </Link>
           )}
 
@@ -265,6 +289,8 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
+              <Route path="/buyer-dashboard" element={<BuyerDashboard />} />
+              <Route path="/driver-dashboard" element={<DriverDashboard />} />
               <Route path="/auction/:id" element={<LiveAuctionRoom />} />
             </Routes>
           </main>
