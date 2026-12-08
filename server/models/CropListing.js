@@ -42,6 +42,11 @@ const cropListingSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    imageUrl: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     status: {
       type: String,
       enum: ['ACTIVE', 'CLOSED', 'CANCELLED'],

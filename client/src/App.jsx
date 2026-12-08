@@ -3,17 +3,18 @@ import { AuthProvider, AuthContext } from './context/AuthContext';
 import { useContext, useState, useEffect } from 'react';
 import LiveAuctionRoom from './components/LiveAuctionRoom';
 import AuthPage from './pages/AuthPage';
+import FarmerDashboard from './pages/FarmerDashboard';
 import api from './api/axios';
 import {
   Sprout,
   Gavel,
-  User,
   LogOut,
   TrendingUp,
   MapPin,
   ArrowRight,
   Scale,
   Leaf,
+  LayoutDashboard,
 } from 'lucide-react';
 
 function Navbar() {
@@ -36,13 +37,23 @@ function Navbar() {
           </div>
         </Link>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-5">
           <Link
             to="/"
             className="text-sm font-semibold text-gray-600 hover:text-agri-green transition hidden sm:block"
           >
             Market & Auctions
           </Link>
+
+          {user?.role === 'FARMER' && (
+            <Link
+              to="/farmer-dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-agri-dark bg-agri-light hover:bg-agri-mint/70 border border-agri-border px-4 py-2 rounded-xl transition"
+            >
+              <LayoutDashboard size={16} className="text-agri-green" />
+              <span>Farmer Dashboard</span>
+            </Link>
+          )}
 
           {user ? (
             <div className="flex items-center gap-3">
@@ -104,8 +115,7 @@ function Home() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10 space-y-14">
-      
-      {/* Hero Section - Fresh White & Green Split Card */}
+      {/* Hero Section */}
       <div className="bg-white rounded-3xl border border-agri-border p-8 sm:p-12 shadow-sm relative overflow-hidden">
         <div className="absolute -right-16 -top-16 w-72 h-72 bg-agri-mint/50 rounded-full blur-3xl pointer-events-none" />
         <div className="relative max-w-2xl space-y-5">
@@ -182,7 +192,7 @@ function Home() {
         ) : listings.length === 0 ? (
           <div className="bg-white p-12 rounded-3xl text-center border border-agri-border/70">
             <p className="text-gray-500 font-medium">
-              No active auctions right now. Make sure the backend server is running and seeded.
+              No active auctions right now. Farmers can post new harvest lots from the Farmer Dashboard!
             </p>
           </div>
         ) : (
@@ -193,7 +203,6 @@ function Home() {
                 className="bg-white rounded-3xl border border-gray-100 hover:border-agri-green/40 shadow-sm hover:shadow-xl hover:shadow-green-900/5 transition-all p-7 flex flex-col justify-between"
               >
                 <div>
-                  {/* Top Badges with proper gap */}
                   <div className="flex items-center justify-between gap-3 mb-5">
                     <span className="bg-agri-light text-agri-dark border border-agri-border text-xs font-bold px-3.5 py-1 rounded-full">
                       {item.category}
@@ -204,7 +213,6 @@ function Home() {
                     </span>
                   </div>
 
-                  {/* Title & Metadata */}
                   <h3 className="text-xl font-extrabold text-gray-900 mb-3">
                     {item.cropName}
                   </h3>
@@ -220,7 +228,6 @@ function Home() {
                     </div>
                   </div>
 
-                  {/* Highlighted Bid Box */}
                   <div className="bg-agri-light/80 border border-agri-border/80 p-4 rounded-2xl">
                     <span className="text-xs font-semibold text-agri-dark/70 uppercase tracking-wider block mb-1">
                       Current Highest Bid
@@ -257,6 +264,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/auth" element={<AuthPage />} />
+              <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
               <Route path="/auction/:id" element={<LiveAuctionRoom />} />
             </Routes>
           </main>
